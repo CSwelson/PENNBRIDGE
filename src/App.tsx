@@ -7,6 +7,7 @@ import { DirectoryPage, MemberSupportPage, RequestsPage } from "./MemberPages";
 import { CompanyPage, ContactPage, CountriesPage, InstallPage, PartnerPage, PublicLegal } from "./PublicPages";
 import { listenForInstall, type InstallPrompt } from "./pwa";
 import { currentPath, go } from "./site";
+import { LegalCopy } from "./LegalCopy";
 
 const looks = ["light", "dark", "black", "purple", "blue", "green", "gold"] as const;
 type Look = (typeof looks)[number];
@@ -732,7 +733,7 @@ const finder = [
   { title: "Profile", detail: "Your name and sign out", page: "account" },
 ];
 
-function Header({ page, title, setMobileOpen, onNotice, signedInName, onSignUp, onAccount, onSettings, onOpenPage }: { page: string; title?: string; setMobileOpen: (open: boolean) => void; onNotice: (target: string) => void; signedInName: string | null; onSignUp: () => void; onAccount: () => void; onSettings: () => void; onOpenPage: (page: string) => void }) {
+function Header({ page, title, setMobileOpen, onNotice, signedInName, onSignUp, onAccount, onSettings, onOpenPage, staff, onAdmin }: { page: string; title?: string; setMobileOpen: (open: boolean) => void; onNotice: (target: string) => void; signedInName: string | null; onSignUp: () => void; onAccount: () => void; onSettings: () => void; onOpenPage: (page: string) => void; staff: boolean; onAdmin: () => void }) {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -783,6 +784,7 @@ function Header({ page, title, setMobileOpen, onNotice, signedInName, onSignUp, 
         {signedInName ? null : <Button className="signup-button" onClick={onSignUp}>Sign up</Button>}
         <button type="button" className="icon-button" aria-label="Settings" title="Settings, light and dark" onClick={onSettings}><Icon name="gear" size={20} /></button>
         <button type="button" className="header-avatar" onClick={onAccount} aria-label={signedInName ? `Open profile for ${signedInName}` : "Open account"} title={signedInName ?? "Account"}>{signedInName ? initials(signedInName) : "AO"}</button>
+        {staff && page !== "admin" && <button type="button" className="admin-launch" onClick={onAdmin}>Admin</button>}
       </div>
     </header>
   );
@@ -1099,28 +1101,7 @@ function LegalPage({ kind, onBack }: { kind: "terms" | "privacy"; onBack?: () =>
       {onBack && <button className="back-link" onClick={onBack}><Icon name="arrow" size={14} /> Back</button>}
       <div className="eyebrow">{terms ? "Terms" : "Privacy"}</div>
       <div className="display-title">{terms ? "How to use PENNBRIDGE" : "What PENNBRIDGE stores"}</div>
-      <p className="docs-lead">This is a plain starting note for the product, not a lawyer’s document. Have a qualified person and a trusted adult review it before the app is offered to the public or anyone pays.</p>
-      {terms ? (
-        <section>
-          <h2>The service</h2>
-          <ul>
-            <li>PENNBRIDGE shows pension records you enter, currency maths, and retirement estimates.</li>
-            <li>It does not hold money, pay a pension, or connect to a pension provider unless that is added later with permission.</li>
-            <li>Estimates and rates are guides. A bank or pension scheme can show a different figure.</li>
-            <li>You must use your own email and password. Do not share them.</li>
-          </ul>
-        </section>
-      ) : (
-        <section>
-          <h2>Your account</h2>
-          <ul>
-            <li>Sign-up stores your name, email, and password with Supabase. The password is not kept in the app as plain text.</li>
-            <li>Pension accounts, shares, and settings you save are tied to your login. Other users cannot read those rows.</li>
-            <li>The app does not ask for a bank PIN, a one-time bank code, or a pension account password.</li>
-            <li>Theme choice stays on this device. Country choice can be saved to your account.</li>
-          </ul>
-        </section>
-      )}
+      <LegalCopy kind={kind} />
     </article>
   );
 }
@@ -2356,7 +2337,7 @@ export default function App() {
       <Sidebar page={page} setPage={navigate} accountName={signedInName} onAccount={() => navigate("account")} onSupport={() => navigate("support")} />
       {mobileOpen && <div className="mobile-drawer"><button className="drawer-scrim" onClick={() => setMobileOpen(false)} aria-label="Close menu" /><div className="drawer-panel"><div className="drawer-head"><Logo /><button onClick={() => setMobileOpen(false)}><Icon name="close" /></button></div>{navItems.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span></button>)}</div></div>}
       <main className="main-area">
-        <Header page={page} title={guide?.title || (page === "account" ? "Profile" : page === "docs" ? "Guide" : page === "support" ? "Support" : undefined)} setMobileOpen={setMobileOpen} onNotice={openNotice} signedInName={signedInName} onSignUp={() => setSignUpOpen(true)} onAccount={() => navigate("account")} onSettings={() => navigate("settings")} onOpenPage={navigate} />
+        <Header page={page} title={guide?.title || (page === "account" ? "Profile" : page === "docs" ? "Guide" : page === "support" ? "Support" : page === "admin" ? "Administrator" : undefined)} setMobileOpen={setMobileOpen} onNotice={openNotice} signedInName={signedInName} onSignUp={() => setSignUpOpen(true)} onAccount={() => navigate("account")} onSettings={() => navigate("settings")} onOpenPage={navigate} staff={staff} onAdmin={() => navigate("admin")} />
         <div className="page-content">
           {guide ? <GuidePage guide={guide} onOpen={openGuide} onBack={() => setGuideId(null)} library={guideRows} /> : <>
             {page === "overview" && <Overview setPage={navigate} fx={fx} place={place} setPlaceId={setPlaceId} focus={focus} clearFocus={clearFocus} homePlaces={placeRows} signedInName={signedInName} />}
@@ -2381,7 +2362,6 @@ export default function App() {
         </div>
       </main>
       <nav className="mobile-nav" aria-label="Mobile navigation">{mobileNavIds.map((id) => navItems.find((item) => item.id === id)).filter((item) => item != null).map((item) => <button key={item.id} className={page === item.id ? "active" : ""} onClick={() => navigate(item.id)}><Icon name={item.icon} size={20} /><span>{item.label.replace("Everyday ", "").replace("My ", "")}</span></button>)}</nav>
-      {staff && page !== "admin" && <button type="button" className="admin-launch" onClick={() => navigate("admin")}>Admin</button>}
       {consentBar}
       <PennyAssistant open={pennyOpen} setOpen={setPennyOpen} />
       {choosingPassword && <NewPasswordForm onDone={() => setChoosingPassword(false)} />}

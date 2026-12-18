@@ -21,7 +21,7 @@ The public site is https://pennbridge-qssz.netlify.app/
 
 A company is never marked verified just because it submitted a form. The partner directory stays empty until an administrator reviews a company and lists it.
 
-`partnerships@yourdomain.com` is a placeholder. It does not receive mail until a domain and mailbox are set up.
+`partnerships@yourdomain.com` is a placeholder. It does not receive mail until a domain and mailbox are set up. The working public address today is the free Netlify site. Partnership proposals and contact messages already arrive in the administrator inbox.
 
 ## Run locally
 
@@ -90,10 +90,22 @@ Only an account listed in `staff_members` can open the administrator desk. The f
 
 The desk shows incoming proposals, meeting requests, contact messages, support notes, and service requests. Email delivery is not configured. Notices appear in the administrator inbox. Use the applicant email address from your own mail app.
 
+## Domain and mailbox later
+
+A custom domain is usually a paid yearly purchase. Do not buy one until money is available. Until then, keep using https://pennbridge-qssz.netlify.app/.
+
+When a domain is bought:
+
+1. In Netlify, open Domain management and add the domain you own. HTTPS can be turned on there at no extra Netlify charge.
+2. Update `publicSite` in `src/site.ts`, plus the matching addresses in `index.html`, `public/sitemap.xml`, `public/robots.txt`, and `.figma/make/site.json`.
+3. In Supabase Authentication, set the site URL to the new domain.
+4. Create `partnerships@` on that domain. Zoho Mail Forever Free can send and receive in Zoho’s web and mobile apps, if the free plan is offered in your region. Cloudflare Email Routing can receive mail and forward it to an inbox you already use, but only if the domain uses Cloudflare DNS, and routing does not send replies. Neither service is connected today.
+5. After a test message arrives, change `partnershipEmail` in `src/site.ts` and rebuild.
+
 ## Still needs approval or a paid service
 
-- A real domain and a working partnership mailbox.
-- Legal review of the terms and privacy pages before a public launch at scale.
+- A real domain and a working partnership mailbox. The steps above wait until a domain can be paid for.
+- Legal review of the terms and privacy pages before a public launch at scale. The pages in the app are a starting note. They are not a lawyer’s document and have not been approved by a regulator. A trusted adult and a qualified person still need to read them. That review cannot be completed inside the app.
 - Any pension transfer, payment, or name enquiry. Those need a licensed provider. This app does not do them.
 - Card payments, subscriptions, and referral fees. Prices on the plans page are illustrations. Nothing is charged.
 - A verified partner directory. No organisation is listed until one is reviewed.

@@ -1,3 +1,4 @@
+// Change these two values after a domain and mailbox exist. Until then the Netlify address is the public site, and the partnership address does not receive mail.
 export const publicSite = "https://pennbridge-qssz.netlify.app";
 export const sourceRepo = "https://github.com/CSwelson/PENNBRIDGE";
 export const sourceZip = "https://github.com/CSwelson/PENNBRIDGE/archive/refs/heads/main.zip";

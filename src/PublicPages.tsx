@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { supabase } from "./supabase";
 import { go, partnerCategories, partnershipEmail, partnershipTypes, publicSite, sourceRepo, sourceZip } from "./site";
+import { LegalCopy } from "./LegalCopy";
 
 function PublicShell({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => {
@@ -283,24 +284,7 @@ export function PublicLegal({ kind }: { kind: "terms" | "privacy" }) {
   return (
     <PublicShell title={terms ? "Terms" : "Privacy"}>
       <h1>{terms ? "Terms of service" : "Privacy policy"}</h1>
-      <p>This is a plain starting note, not a lawyer’s document. A qualified person should review it before the public is invited at scale.</p>
-      {terms ? (
-        <ul>
-          <li>PENNBRIDGE shows pension records you enter, currency maths, and estimates.</li>
-          <li>It does not hold money, pay a pension, or act as a pension provider.</li>
-          <li>It does not give regulated financial advice or promise a withdrawal.</li>
-          <li>Requests for help or introductions are reviewed. They are not completed payments.</li>
-          <li>Basic pension information stays free. Paid assistance is not charged yet.</li>
-        </ul>
-      ) : (
-        <ul>
-          <li>Sign-up stores a name, email, and password with Supabase.</li>
-          <li>Pension records, requests, and settings stay tied to the signed-in account.</li>
-          <li>Partnership proposals and contact messages are stored for the administrator.</li>
-          <li>The app does not ask for a bank PIN or a pension password.</li>
-          <li>Necessary storage keeps you signed in. Optional analytics stay off unless you allow them. No analytics service is connected today.</li>
-        </ul>
-      )}
+      <LegalCopy kind={kind} />
     </PublicShell>
   );
 }
