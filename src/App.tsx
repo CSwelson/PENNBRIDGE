@@ -3,8 +3,21 @@ import { createPortal } from "react-dom";
 import type { Session } from "@supabase/supabase-js";
 import { clearPasswordRecovery, onPasswordRecovery, supabase } from "./supabase";
 
-if (typeof window !== "undefined" && window.localStorage.getItem("pennbridge-theme") === "dark") {
-  document.documentElement.dataset.theme = "dark";
+const looks = ["light", "dark", "black", "purple", "blue", "green", "gold"] as const;
+type Look = (typeof looks)[number];
+const darkLooks = new Set<Look>(["dark", "black"]);
+function readLook(): Look {
+  if (typeof window === "undefined") return "light";
+  const saved = window.localStorage.getItem("pennbridge-look");
+  if (looks.includes(saved as Look)) return saved as Look;
+  if (saved === "navy" || saved === "emerald") return "green";
+  if (saved === "sand") return "gold";
+  return window.localStorage.getItem("pennbridge-theme") === "dark" ? "dark" : "light";
+}
+if (typeof window !== "undefined") {
+  const look = readLook();
+  document.documentElement.dataset.look = look;
+  document.documentElement.dataset.theme = darkLooks.has(look) ? "dark" : "light";
 }
 import { readCatalog } from "./catalog";
 
@@ -110,6 +123,7 @@ const navItems: { id: string; label: string; icon: IconName }[] = [
   { id: "bills", label: "Bills & subscriptions", icon: "bill" },
   { id: "family", label: "FamilyBridge", icon: "family" },
   { id: "docs", label: "Guide", icon: "doc" },
+  { id: "support", label: "Support", icon: "headset" },
   { id: "plans", label: "Plans", icon: "card" },
   { id: "settings", label: "Settings", icon: "gear" },
 ];
@@ -694,7 +708,9 @@ const finder = [
   { title: "FamilyBridge", detail: "Family plans", page: "family" },
   { title: "Guide", detail: "How a page works", page: "docs" },
   { title: "Plans", detail: "Free help, and paid AI later", page: "plans" },
-  { title: "Settings", detail: "Light theme, dark theme, country, and password", page: "settings" },
+  { title: "Settings", detail: "Appearance, country, and password", page: "settings" },
+  { title: "Appearance", detail: "Light, dark, black, purple, blue, green, or gold", page: "settings" },
+  { title: "Support", detail: "Questions, and a note saved on this device", page: "support" },
   { title: "Dark theme", detail: "Open Settings and choose Dark", page: "settings" },
   { title: "Light theme", detail: "Open Settings and choose Light", page: "settings" },
   { title: "Password", detail: "Choose a new password", page: "settings" },
@@ -1310,6 +1326,13 @@ function TransferPage({ fx, place }: { fx: FxRate; place: Place }) {
   const [bankCode, setBankCode] = useState<string | null>(null);
   const [bankOpen, setBankOpen] = useState(false);
   const [sent, setSent] = useState(false);
+  const [checks, setChecks] = useState<{ id: string; bank_name: string; account_number: string; created_at: string }[]>([]);
+  const loadChecks = () => {
+    supabase.from("transfer_checks").select("id, bank_name, account_number, created_at").order("created_at", { ascending: false }).limit(8).then(({ data }) => {
+      setChecks((data ?? []).map((row) => ({ id: String(row.id), bank_name: String(row.bank_name), account_number: String(row.account_number), created_at: String(row.created_at) })));
+    });
+  };
+  useEffect(() => { loadChecks(); }, []);
   const destination = destinationOptions.find((item) => item.id === receiveId) ?? destinationOptions[0];
   const sendCurrency = mode === "pension" ? "GBP" : place.currency;
   const receiveCurrency = destination.currency;
@@ -1345,7 +1368,7 @@ function TransferPage({ fx, place }: { fx: FxRate; place: Place }) {
       <DemoNotice />
       <div className="page-intro"><div><div className="eyebrow">Global transfers</div><div className="display-title">See what arrives at home.</div><div className="subtitle">For a Nigerian account, the number shows the real banks it can belong to. The account holder’s name needs a licensed name enquiry, and that is not connected.</div></div><div className="security-note"><Icon name="shield" size={17} /> Nigerian account check</div></div>
       <div className="transfer-layout">
-        <form className="transfer-form" onSubmit={(event) => { event.preventDefault(); if (!selectedFits || !selected) return; setSent(true); supabase.auth.getSession().then(({ data }) => { const userId = data.session?.user.id; if (!userId) return; supabase.from("transfer_checks").insert({ user_id: userId, account_number: accountNumber, bank_code: selected.code, bank_name: selected.name }); }); }}>
+        <form className="transfer-form" onSubmit={(event) => { event.preventDefault(); if (!selectedFits || !selected) return; setSent(true); supabase.auth.getSession().then(({ data }) => { const userId = data.session?.user.id; if (!userId) return; supabase.from("transfer_checks").insert({ user_id: userId, account_number: accountNumber, bank_code: selected.code, bank_name: selected.name }).then(() => loadChecks()); }); }}>
           <div className="corridor-toggle" role="tablist" aria-label="Transfer type">
             <button type="button" role="tab" aria-selected={mode === "pension"} className={mode === "pension" ? "active" : ""} onClick={() => setMode("pension")}>From UK pension</button>
             <button type="button" role="tab" aria-selected={mode === "local"} className={mode === "local" ? "active" : ""} onClick={() => setMode("local")}>Within {place.country}</button>
@@ -1397,13 +1420,18 @@ function TransferPage({ fx, place }: { fx: FxRate; place: Place }) {
         <aside className="quote-panel">
           <div className="quote-label">{fx.live ? "LIVE RATE" : "SAVED RATE"}</div><div className="quote-title">What they receive</div>
           <div className="quote-route"><div><span className="flag large">{mode === "pension" ? "GB" : place.id}</span><small>You send</small><strong>{sendLabel}</strong></div><Icon name="arrow" /><div><span className="flag large">{destination.id}</span><small>{selectedFits && selected ? selected.name : "Recipient"}</small><strong>{receiveLabel}</strong></div></div>
-          <div className="quote-details"><div><span>Transfer fee</span><strong>{feeLabel}</strong></div><div><span>Exchange rate</span><strong>{quote.sameCurrency ? "Same currency" : `1 GBP = ${formatMoney(rate, receiveCurrency, 2)}`}</strong></div><div><span>Account</span><strong>{selectedFits && selected ? selected.name : "Not confirmed"}</strong></div></div>
-          <div className="quote-total"><span>Recipient gets</span><strong>{receiveLabel}</strong></div>
-          <p>The fee is taken from the amount you send, then the rest is converted. PenniBridge does not exchange currency or pay a bank. No money moves in this demo.</p>
+          <div className="quote-details"><div><span>Preview fee</span><strong>{feeLabel}</strong></div><div><span>Exchange rate</span><strong>{quote.sameCurrency ? "Same currency" : `1 ${sendCurrency} = ${formatMoney(sendCurrency === "GBP" ? rate : crossRate(fx.rates, sendCurrency, receiveCurrency), receiveCurrency, 2)}`}</strong></div><div><span>Rate source</span><strong>{fx.live ? "Live feed" : "Saved rate"}</strong></div><div><span>Account</span><strong>{selectedFits && selected ? selected.name : "Not confirmed"}</strong></div></div>
+          <div className="quote-total"><span>Recipient would get</span><strong>{receiveLabel}</strong></div>
+          <p>The rate comes from the live feed when it answers. The fee is a preview figure for this demo, not a bank charge. PenniBridge does not exchange currency or pay a bank. No money moves.</p>
         </aside>
       </div>
+      <section className="share-board check-history">
+        <div className="section-title">Saved checks</div>
+        <p className="section-subtitle">These are account checks you saved. They are not payments, and they have no completed or pending transfer.</p>
+        {checks.length === 0 ? <p className="share-empty">No check saved yet.</p> : checks.map((check) => <div className="check-row" key={check.id}><div><strong>{check.bank_name}</strong><small>Account ending {check.account_number.slice(-4)} · {new Date(check.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div><span>Preview only</span></div>)}
+      </section>
       {bankOpen && <BankSheet banks={matches} selectedCode={bankCode} onClose={() => setBankOpen(false)} onPick={(code) => { setBankCode(code); setBankOpen(false); }} />}
-      {sent && selectedFits && selected && <div className="modal-backdrop"><div className="success-modal"><button onClick={() => setSent(false)} aria-label="Close"><Icon name="close" /></button><div className="success-mark"><Icon name="check" size={28} /></div><div className="modal-title">{selected.name}</div><p>No money has moved. {accountNumber} fits {selected.name}. This preview would show {receiveLabel} after a fee of {feeLabel}. The account holder’s name is not included, because that needs a licensed name enquiry. A licensed payments company would send any real money.</p><div className="reference">Demo reference <strong>PB-DEMO-2048</strong></div><Button onClick={() => setSent(false)} className="full-button">Return to transfer</Button></div></div>}
+      {sent && selectedFits && selected && <div className="modal-backdrop"><div className="success-modal"><button onClick={() => setSent(false)} aria-label="Close"><Icon name="close" /></button><div className="success-mark"><Icon name="check" size={28} /></div><div className="modal-title">{selected.name}</div><p>No money has moved. {accountNumber} fits {selected.name}. This preview would show {receiveLabel} after a preview fee of {feeLabel}. The account holder’s name is not included, because that needs a licensed name enquiry. A licensed payments company would send any real money.</p><div className="reference">Demo reference <strong>PB-DEMO-2048</strong></div><Button onClick={() => { const body = `PENNBRIDGE preview receipt\nNo money moved.\nBank: ${selected.name}\nAccount ending: ${accountNumber.slice(-4)}\nYou send: ${sendLabel}\nPreview fee: ${feeLabel}\nRecipient would get: ${receiveLabel}\nRate: ${fx.live ? "Live feed" : "Saved rate"}\n`; const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([body], { type: "text/plain" })); link.download = "pennbridge-preview-receipt.txt"; link.click(); URL.revokeObjectURL(link.href); }} className="full-button">Download preview receipt</Button><Button variant="secondary" onClick={() => setSent(false)} className="full-button">Return to transfer</Button></div></div>}
     </>
   );
 }
@@ -1879,7 +1907,17 @@ function PlannerPage({ fx }: { fx: FxRate }) {
   );
 }
 
-function SettingsPage({ theme, setTheme, placeId, setPlaceId, places: homePlaces }: { theme: "light" | "dark"; setTheme: (theme: "light" | "dark") => void; placeId: string; setPlaceId: (id: PlaceId) => void; places: readonly Place[] }) {
+const lookChoices: { id: Look; name: string; color: string }[] = [
+  { id: "light", name: "Light", color: "#f4f7fb" },
+  { id: "dark", name: "Dark", color: "#123028" },
+  { id: "black", name: "Black", color: "#111111" },
+  { id: "purple", name: "Purple", color: "#6d28d9" },
+  { id: "blue", name: "Blue", color: "#1d4ed8" },
+  { id: "green", name: "Green", color: "#0f8a62" },
+  { id: "gold", name: "Gold", color: "#b45309" },
+];
+
+function SettingsPage({ look, setLook, placeId, setPlaceId, places: homePlaces }: { look: Look; setLook: (look: Look) => void; placeId: string; setPlaceId: (id: PlaceId) => void; places: readonly Place[] }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [message, setMessage] = useState("");
@@ -1909,19 +1947,23 @@ function SettingsPage({ theme, setTheme, placeId, setPlaceId, places: homePlaces
           <p className="subtitle">The theme stays on this device. Your country is saved to your account. Profile and log out stay on the initials button.</p>
         </div>
       </section>
-      <div className="share-layout">
-        <div className="share-board">
-          <div className="section-title">Appearance</div>
-          <div className="theme-picks">
-            <button type="button" className={theme === "light" ? "on" : ""} onClick={() => setTheme("light")}>Light</button>
-            <button type="button" className={theme === "dark" ? "on" : ""} onClick={() => setTheme("dark")}>Dark</button>
-          </div>
-          <p className="share-empty">Dark keeps the same layout and shifts the blues toward green.</p>
-          <label className="share-label">Country you live in</label>
-          <div className="theme-picks">
-            <select value={placeId} onChange={(event) => setPlaceId(event.target.value as PlaceId)} aria-label="Country you live in">{homePlaces.map((item) => <option key={item.id} value={item.id}>{item.country} · {item.currency}</option>)}</select>
-          </div>
+      <div className="share-board appearance-board">
+        <div className="section-title">Appearance</div>
+        <p className="section-subtitle">The pages stay the same. Choose a colour. Light and dark are still here.</p>
+        <div className="color-picks">
+          {lookChoices.map((choice) => (
+            <button type="button" key={choice.id} className={look === choice.id ? "on" : ""} onClick={() => setLook(choice.id)} aria-pressed={look === choice.id}>
+              <i style={{ background: choice.color }} aria-hidden="true" />
+              <span>{choice.name}</span>
+            </button>
+          ))}
         </div>
+        <label className="share-label">Country you live in</label>
+        <div className="theme-picks">
+          <select value={placeId} onChange={(event) => setPlaceId(event.target.value as PlaceId)} aria-label="Country you live in">{homePlaces.map((item) => <option key={item.id} value={item.id}>{item.country} · {item.currency}</option>)}</select>
+        </div>
+      </div>
+      <div className="share-layout">
         <form className="share-form" onSubmit={savePassword}>
           <div className="section-title">Password</div>
           <p className="section-subtitle">Choose a new password for this account. PENNBRIDGE never asks for a bank PIN or a one-time bank code.</p>
@@ -1931,7 +1973,77 @@ function SettingsPage({ theme, setTheme, placeId, setPlaceId, places: homePlaces
           {message && <p className="auth-note">{message}</p>}
           <Button type="submit" disabled={busy}>{busy ? "Saving" : "Update password"}</Button>
         </form>
+        <div className="share-board security-note-card">
+          <div className="section-title">What is protected today</div>
+          <p className="section-subtitle">Sign-in uses your email and password. The password can be changed here. Two-factor codes, an identity check, and a private document store are not connected. PENNBRIDGE does not ask for a bank PIN.</p>
+        </div>
       </div>
+    </>
+  );
+}
+
+function readSupportNotes() {
+  try {
+    const rows = JSON.parse(window.localStorage.getItem("pennbridge-support") || "[]") as { topic: string; note: string; when: string }[];
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+function SupportPage() {
+  const [topic, setTopic] = useState("A transfer question");
+  const [note, setNote] = useState("");
+  const [saved, setSaved] = useState("");
+  const [notes, setNotes] = useState(readSupportNotes);
+  const faqs = [
+    ["Does PENNBRIDGE send money?", "No. Rates and transfer figures are a preview. A licensed payments company would have to move any real money."],
+    ["Where does the rate come from?", "Rates uses a live mid-market feed when it answers, and checks it every minute. If the feed is down, a saved rate is shown."],
+    ["Why is the fee not a bank fee?", "The fee on Transfers is a preview figure for this demo. It is not a charge from a bank or a payments company, and nothing is collected."],
+    ["Can I see the account holder’s name?", "No. A Nigerian number can show which banks fit it. The name needs a licensed name enquiry, and that is not connected."],
+    ["Where do I change the look?", "Open Settings. Light, Dark, Black, Purple, Blue, Green, and Gold keep the same pages and change the colours."],
+  ];
+  const saveNote = (event: FormEvent) => {
+    event.preventDefault();
+    const text = note.trim();
+    if (!text) return;
+    const rows = readSupportNotes();
+    rows.unshift({ topic, note: text, when: new Date().toISOString() });
+    const next = rows.slice(0, 20);
+    window.localStorage.setItem("pennbridge-support", JSON.stringify(next));
+    setNotes(next);
+    setNote("");
+    setSaved("Saved on this device. A support person has not been notified.");
+  };
+  return (
+    <>
+      <DemoNotice />
+      <section className="page-intro">
+        <div>
+          <div className="eyebrow">Support</div>
+          <div className="display-title">Short answers, and a note you can keep.</div>
+          <p className="subtitle">Penny can answer a question now. A note saved here stays on this device. It is not sent to a support desk.</p>
+        </div>
+      </section>
+      <div className="share-layout">
+        <div className="share-board">
+          <div className="section-title">Questions</div>
+          <div className="faq-list">{faqs.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
+        </div>
+        <form className="share-form" onSubmit={saveNote}>
+          <div className="section-title">Keep a note</div>
+          <p className="section-subtitle">Write the question or the complaint. This does not open a live chat, and no one is notified.</p>
+          <label>Topic<select value={topic} onChange={(event) => setTopic(event.target.value)}><option>A transfer question</option><option>A pension record</option><option>Sign-in or password</option><option>Something else</option></select></label>
+          <label>Note<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={5} required /></label>
+          {saved && <p className="auth-note">{saved}</p>}
+          <Button type="submit">Save on this device</Button>
+        </form>
+      </div>
+      <section className="share-board saved-notes">
+        <div className="section-title">Notes on this device</div>
+        <p className="section-subtitle">These stay in this browser. They are not sent to a support desk.</p>
+        {notes.length === 0 ? <p className="share-empty">No note saved yet.</p> : notes.map((item) => <div className="check-row" key={item.when + item.note}><div><strong>{item.topic}</strong><small>{item.note}</small></div><span>{new Date(item.when).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></div>)}
+      </section>
     </>
   );
 }
@@ -1963,7 +2075,7 @@ function FeaturePage({ page, onLearn, library = guides, onPlan }: { page: "pensi
 function pennyReply(text: string) {
   const question = text.toLowerCase();
   if (/password|forgot|sign in|log in/.test(question)) return "Open Settings with the gear to choose a new password. If you are signed out, use Forgot password on the lobby and open the link in that email.";
-  if (/dark|light|theme|setting/.test(question)) return "The gear in the header opens Settings. Light and Dark are there, and so is the country you live in.";
+  if (/dark|light|theme|setting|purple|black|blue|green|gold|look/.test(question)) return "The gear in the header opens Settings. Appearance has Light, Dark, Black, Purple, Blue, Green, and Gold. The pages stay the same. The country you live in is there too.";
   if (/sample|calendar|june|july|date/.test(question)) return "The June and July rows are samples. They stay only until you save your own pension. After that, the overview shows the provider and amounts you entered. A real payment date is not stored.";
   if (/rate|naira|currency|gbp/.test(question)) return "Rates shows a live mid-market rate and checks it every minute. It is a guide. PENNBRIDGE does not exchange the money.";
   if (/send|transfer|money|pay|bank|name/.test(question)) return "Transfers can preview a figure and show which Nigerian banks fit a number. PENNBRIDGE does not hold money, send it, or look up the account holder’s name.";
@@ -1990,7 +2102,8 @@ function PennyAssistant({ open, setOpen }: { open: boolean; setOpen: (open: bool
 export default function App() {
   const fx = useFxRate();
   const [placeId, setPlaceId] = useState<PlaceId>("NG");
-  const [theme, setTheme] = useState<"light" | "dark">(() => (typeof window !== "undefined" && window.localStorage.getItem("pennbridge-theme") === "dark" ? "dark" : "light"));
+  const [look, setLook] = useState<Look>(readLook);
+  const theme = darkLooks.has(look) ? "dark" : "light";
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [placeRows, setPlaceRows] = useState<Place[]>([...places]);
   const [guideRows, setGuideRows] = useState<Guide[]>([...guides]);
@@ -2020,15 +2133,17 @@ export default function App() {
   }, []);
   useEffect(() => onPasswordRecovery(() => setChoosingPassword(true)), []);
   useEffect(() => {
+    document.documentElement.dataset.look = look;
     document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem("pennbridge-look", look);
     window.localStorage.setItem("pennbridge-theme", theme);
-  }, [theme]);
+  }, [look, theme]);
   useEffect(() => {
     if (!session) { setSettingsLoaded(false); return; }
     let cancel = false;
     supabase.from("user_settings").select("theme, residence_id").eq("user_id", session.user.id).maybeSingle().then(({ data }) => {
       if (cancel) return;
-      if (data?.theme === "dark" || data?.theme === "light") setTheme(data.theme);
+      if (!window.localStorage.getItem("pennbridge-look") && (data?.theme === "dark" || data?.theme === "light")) setLook(data.theme);
       const residence = data?.residence_id;
       if (typeof residence === "string" && places.some((item) => item.id === residence)) setPlaceId(residence as PlaceId);
       setSettingsLoaded(true);
@@ -2080,7 +2195,7 @@ export default function App() {
       <Sidebar page={page} setPage={navigate} accountName={signedInName} onAccount={() => navigate("account")} onSupport={() => setPennyOpen(true)} />
       {mobileOpen && <div className="mobile-drawer"><button className="drawer-scrim" onClick={() => setMobileOpen(false)} aria-label="Close menu" /><div className="drawer-panel"><div className="drawer-head"><Logo /><button onClick={() => setMobileOpen(false)}><Icon name="close" /></button></div>{navItems.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span></button>)}</div></div>}
       <main className="main-area">
-        <Header page={page} title={guide?.title || (page === "account" ? "Profile" : page === "docs" ? "Guide" : undefined)} setMobileOpen={setMobileOpen} onNotice={openNotice} signedInName={signedInName} onSignUp={() => setSignUpOpen(true)} onAccount={() => navigate("account")} onSettings={() => navigate("settings")} onOpenPage={navigate} />
+        <Header page={page} title={guide?.title || (page === "account" ? "Profile" : page === "docs" ? "Guide" : page === "support" ? "Support" : undefined)} setMobileOpen={setMobileOpen} onNotice={openNotice} signedInName={signedInName} onSignUp={() => setSignUpOpen(true)} onAccount={() => navigate("account")} onSettings={() => navigate("settings")} onOpenPage={navigate} />
         <div className="page-content">
           {guide ? <GuidePage guide={guide} onOpen={openGuide} onBack={() => setGuideId(null)} library={guideRows} /> : <>
             {page === "overview" && <Overview setPage={navigate} fx={fx} place={place} setPlaceId={setPlaceId} focus={focus} clearFocus={clearFocus} homePlaces={placeRows} signedInName={signedInName} />}
@@ -2090,7 +2205,8 @@ export default function App() {
             {page === "shares" && <SharesPage fx={fx} place={place} />}
             {page === "pension" && <PensionAccounts fx={fx} />}
             {page === "planner" && <PlannerPage fx={fx} />}
-            {page === "settings" && <SettingsPage theme={theme} setTheme={setTheme} placeId={placeId} setPlaceId={setPlaceId} places={placeRows} />}
+            {page === "settings" && <SettingsPage look={look} setLook={setLook} placeId={placeId} setPlaceId={setPlaceId} places={placeRows} />}
+            {page === "support" && <SupportPage />}
             {(page === "pension" || page === "family") && <FeaturePage page={page} onLearn={openGuide} library={guideRows} onPlan={page === "pension" ? () => navigate("shares") : undefined} />}
             {page === "account" && <AccountPage session={session} onSignUp={() => setSignUpOpen(true)} />}
             {page === "docs" && <DocsPage />}
