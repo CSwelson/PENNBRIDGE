@@ -645,17 +645,23 @@ function Sidebar({ page, setPage, accountName, onAccount, onSupport }: { page: s
   );
 }
 
-function deviceTimeZone() {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const appTimeZone = "America/New_York";
+
+function easternName(date: Date) {
+  const zone = new Intl.DateTimeFormat("en-US", { timeZone: appTimeZone, timeZoneName: "short" }).formatToParts(date).find((part) => part.type === "timeZoneName")?.value;
+  return zone === "EDT" ? "EDT" : "EST";
+}
+
+function easternStamp(value: string) {
+  return new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: appTimeZone });
 }
 
 function useLocalClock() {
   const [now, setNow] = useState(() => new Date());
-  const [timeZone, setTimeZone] = useState(deviceTimeZone);
+  const timeZone = appTimeZone;
   useEffect(() => {
     const read = () => {
       setNow(new Date());
-      setTimeZone(deviceTimeZone());
     };
     read();
     let timer = 0;
@@ -680,7 +686,7 @@ function useLocalClock() {
   }, []);
   const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(now);
   const date = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone }).format(now);
-  const city = (timeZone.split("/").pop() ?? "local").replace(/_/g, " ");
+  const city = easternName(now);
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone }).format(now));
   const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return { time, date, city, hello, timeZone };
@@ -1125,6 +1131,7 @@ function Lobby({ onSignUp, onDocs, onPlans }: { onSignUp: () => void; onDocs: ()
         <Logo />
         <p className="lobby-lead">Connecting pensions. Empowering futures.</p>
         <div className="lobby-clock"><LocalClock /></div>
+        <ChristmasGreeting />
         <div className="lobby-actions">
           <Button onClick={() => document.getElementById("lobby-email")?.focus()}>Log in</Button>
           <Button variant="secondary" onClick={onSignUp}>Sign up</Button>
@@ -1162,6 +1169,39 @@ function Lobby({ onSignUp, onDocs, onPlans }: { onSignUp: () => void; onDocs: ()
 
 function DemoNotice() {
   return <div className="demo-notice"><Icon name="shield" size={16} /><span><strong>Demo workspace.</strong> Figures and transactions shown are illustrative—no real money can be moved.</span></div>;
+}
+
+function christmasOpen(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  const stamp = year * 10000 + month * 100 + day;
+  return stamp >= 20261218 && stamp <= 20270102;
+}
+
+function ChristmasGreeting() {
+  if (!christmasOpen()) return null;
+  return (
+    <section className="christmas-card" aria-label="Season's greetings">
+      <svg className="christmas-tree" viewBox="0 0 88 108" aria-hidden="true">
+        <polygon points="44,6 68,40 20,40" fill="#1f7a45" />
+        <polygon points="44,24 76,64 12,64" fill="#176b3a" />
+        <polygon points="44,46 82,92 6,92" fill="#0f5a30" />
+        <rect x="38" y="90" width="12" height="14" rx="2" fill="#8a5a2b" />
+        <circle cx="44" cy="18" r="3.2" fill="#f6d36b" />
+        <circle cx="34" cy="48" r="3" fill="#e35d6a" />
+        <circle cx="54" cy="56" r="3" fill="#f6d36b" />
+        <circle cx="40" cy="74" r="3" fill="#f4f7fb" />
+        <circle cx="58" cy="78" r="3" fill="#e35d6a" />
+      </svg>
+      <div>
+        <div className="eyebrow">Until 2 January</div>
+        <strong>Season&apos;s greetings</strong>
+        <p>Pensions in reach. Keep the pension records you already know close this season. PENNBRIDGE does not hold or send money.</p>
+      </div>
+    </section>
+  );
 }
 
 function PensionCheck({ event, place, rate, onClose }: { event: PensionEvent; place: Place; rate: number; onClose: () => void }) {
@@ -1224,6 +1264,7 @@ function Overview({ setPage, fx, place, setPlaceId, focus, clearFocus, homePlace
   return (
     <>
       <DemoNotice />
+      <ChristmasGreeting />
       <section className="welcome-row">
         <div><div className="eyebrow">{clock.date} · {clock.city}</div><div className="display-title">Your overseas pensions, in one place.</div><div className="subtitle">{clock.hello}, {firstName}. {accounts.length ? `You added ${accounts.length} pension${accounts.length === 1 ? "" : "s"} on this account.` : "This account is new. The dates further down are samples, not your pensions."}</div></div>
         <Button onClick={() => setPage("pension")} icon="arrow">Manage my pensions</Button>
@@ -1428,7 +1469,7 @@ function TransferPage({ fx, place }: { fx: FxRate; place: Place }) {
       <section className="share-board check-history">
         <div className="section-title">Saved checks</div>
         <p className="section-subtitle">These are account checks you saved. They are not payments, and they have no completed or pending transfer.</p>
-        {checks.length === 0 ? <p className="share-empty">No check saved yet.</p> : checks.map((check) => <div className="check-row" key={check.id}><div><strong>{check.bank_name}</strong><small>Account ending {check.account_number.slice(-4)} · {new Date(check.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div><span>Preview only</span></div>)}
+        {checks.length === 0 ? <p className="share-empty">No check saved yet.</p> : checks.map((check) => <div className="check-row" key={check.id}><div><strong>{check.bank_name}</strong><small>Account ending {check.account_number.slice(-4)} · {easternStamp(check.created_at)}</small></div><span>Preview only</span></div>)}
       </section>
       {bankOpen && <BankSheet banks={matches} selectedCode={bankCode} onClose={() => setBankOpen(false)} onPick={(code) => { setBankCode(code); setBankOpen(false); }} />}
       {sent && selectedFits && selected && <div className="modal-backdrop"><div className="success-modal"><button onClick={() => setSent(false)} aria-label="Close"><Icon name="close" /></button><div className="success-mark"><Icon name="check" size={28} /></div><div className="modal-title">{selected.name}</div><p>No money has moved. {accountNumber} fits {selected.name}. This preview would show {receiveLabel} after a preview fee of {feeLabel}. The account holder’s name is not included, because that needs a licensed name enquiry. A licensed payments company would send any real money.</p><div className="reference">Demo reference <strong>PB-DEMO-2048</strong></div><Button onClick={() => { const body = `PENNBRIDGE preview receipt\nNo money moved.\nBank: ${selected.name}\nAccount ending: ${accountNumber.slice(-4)}\nYou send: ${sendLabel}\nPreview fee: ${feeLabel}\nRecipient would get: ${receiveLabel}\nRate: ${fx.live ? "Live feed" : "Saved rate"}\n`; const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([body], { type: "text/plain" })); link.download = "pennbridge-preview-receipt.txt"; link.click(); URL.revokeObjectURL(link.href); }} className="full-button">Download preview receipt</Button><Button variant="secondary" onClick={() => setSent(false)} className="full-button">Return to transfer</Button></div></div>}
@@ -2042,7 +2083,7 @@ function SupportPage() {
       <section className="share-board saved-notes">
         <div className="section-title">Notes on this device</div>
         <p className="section-subtitle">These stay in this browser. They are not sent to a support desk.</p>
-        {notes.length === 0 ? <p className="share-empty">No note saved yet.</p> : notes.map((item) => <div className="check-row" key={item.when + item.note}><div><strong>{item.topic}</strong><small>{item.note}</small></div><span>{new Date(item.when).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></div>)}
+        {notes.length === 0 ? <p className="share-empty">No note saved yet.</p> : notes.map((item) => <div className="check-row" key={item.when + item.note}><div><strong>{item.topic}</strong><small>{item.note}</small></div><span>{easternStamp(item.when)}</span></div>)}
       </section>
     </>
   );
