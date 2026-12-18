@@ -861,10 +861,10 @@ button.header-avatar:hover { transform: translateY(-1px); filter: brightness(1.0
 .public-form { margin-top: 18px; }
 .public-foot { display: flex; gap: 16px; flex-wrap: wrap; padding: 18px 24px 28px; color: var(--muted); }
 .country-card { padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
-.consent-bar { position: fixed; left: 12px; bottom: 12px; z-index: 40; max-width: min(300px, calc(100vw - 196px)); padding: 12px; border-radius: 16px; background: #102a43; color: #f4fff9; box-shadow: var(--shadow); }
+.consent-bar { position: relative; z-index: 2; width: min(720px, calc(100% - 24px)); margin: 12px auto; padding: 12px 14px; border-radius: 16px; background: #102a43; color: #f4fff9; box-shadow: var(--shadow); }
 .consent-bar p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; }
 .admin-launch { border: 0; border-radius: 999px; padding: 8px 12px; background: #102a43; color: white; font-weight: 700; font-size: 12px; }
 .recorded-chart { min-height: 0; padding: 8px 0 16px; }
 .recorded-chart p { margin: 0; color: var(--muted); }
 .admin-desk .check-row { width: 100%; text-align: left; }
-@media (max-width: 760px) { .public-bar { align-items: flex-start; flex-direction: column; } .public-main h1 { font-size: 32px; } .consent-bar { left: 12px; right: auto; bottom: 84px; max-width: min(280px, calc(100vw - 168px)); } .admin-launch { padding: 7px 10px; } .penny-fab { bottom: 128px; } .penny-window { bottom: 190px; } .page-content { padding-bottom: 140px; } }
+@media (max-width: 760px) { .public-bar { align-items: flex-start; flex-direction: column; } .public-main h1 { font-size: 32px; } .consent-bar { width: calc(100% - 24px); margin: 12px auto; } .admin-launch { padding: 7px 10px; } .penny-fab { bottom: 128px; } .penny-window { bottom: 190px; } .page-content { padding-bottom: 140px; } }

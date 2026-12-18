@@ -2318,17 +2318,17 @@ export default function App() {
   }
   const publicPage = path === "/partner" ? <PartnerPage /> : path === "/company" ? <CompanyPage /> : path === "/contact" ? <ContactPage /> : path === "/countries" ? <CountriesPage /> : path === "/install" ? <InstallPage canInstall={Boolean(installPrompt)} onInstall={() => installPrompt?.prompt()} /> : path === "/terms" ? <PublicLegal kind="terms" /> : path === "/privacy" ? <PublicLegal kind="privacy" /> : null;
   const consentBar = consent ? null : <div className="consent-bar"><p>Necessary storage keeps you signed in and remembers the look you chose. Optional analytics stay off. No analytics service is connected.</p><button type="button" className="btn btn-primary" onClick={() => { window.localStorage.setItem("pennbridge-consent", "saved"); setConsent(true); if (session) supabase.from("consent_records").upsert({ user_id: session.user.id, necessary: true, analytics: false, updated_at: new Date().toISOString() }); }}>Save choice</button></div>;
-  if (publicPage) return <>{publicPage}{consentBar}</>;
+  if (publicPage) return <>{consentBar}{publicPage}</>;
   if (!session) {
     return (
       <>
+        {consentBar}
         {lobbyView === "docs" && <DocsPage onBack={() => setLobbyView("home")} />}
         {lobbyView === "plans" && <PlansPage onBack={() => setLobbyView("home")} />}
         {lobbyView === "terms" && <LegalPage kind="terms" onBack={() => setLobbyView("home")} />}
         {lobbyView === "privacy" && <LegalPage kind="privacy" onBack={() => setLobbyView("home")} />}
         {lobbyView === "home" && <Lobby onSignUp={() => setSignUpOpen(true)} onDocs={() => setLobbyView("docs")} onPlans={() => setLobbyView("plans")} />}
         {signUpOpen && <SignUpModal onClose={() => setSignUpOpen(false)} />}
-        {consentBar}
       </>
     );
   }
@@ -2337,6 +2337,7 @@ export default function App() {
       <Sidebar page={page} setPage={navigate} accountName={signedInName} onAccount={() => navigate("account")} onSupport={() => navigate("support")} />
       {mobileOpen && <div className="mobile-drawer"><button className="drawer-scrim" onClick={() => setMobileOpen(false)} aria-label="Close menu" /><div className="drawer-panel"><div className="drawer-head"><Logo /><button onClick={() => setMobileOpen(false)}><Icon name="close" /></button></div>{navItems.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span></button>)}</div></div>}
       <main className="main-area">
+        {consentBar}
         <Header page={page} title={guide?.title || (page === "account" ? "Profile" : page === "docs" ? "Guide" : page === "support" ? "Support" : page === "admin" ? "Administrator" : undefined)} setMobileOpen={setMobileOpen} onNotice={openNotice} signedInName={signedInName} onSignUp={() => setSignUpOpen(true)} onAccount={() => navigate("account")} onSettings={() => navigate("settings")} onOpenPage={navigate} staff={staff} onAdmin={() => navigate("admin")} />
         <div className="page-content">
           {guide ? <GuidePage guide={guide} onOpen={openGuide} onBack={() => setGuideId(null)} library={guideRows} /> : <>
@@ -2362,7 +2363,6 @@ export default function App() {
         </div>
       </main>
       <nav className="mobile-nav" aria-label="Mobile navigation">{mobileNavIds.map((id) => navItems.find((item) => item.id === id)).filter((item) => item != null).map((item) => <button key={item.id} className={page === item.id ? "active" : ""} onClick={() => navigate(item.id)}><Icon name={item.icon} size={20} /><span>{item.label.replace("Everyday ", "").replace("My ", "")}</span></button>)}</nav>
-      {consentBar}
       <PennyAssistant open={pennyOpen} setOpen={setPennyOpen} />
       {choosingPassword && <NewPasswordForm onDone={() => setChoosingPassword(false)} />}
       {signUpOpen && <SignUpModal onClose={() => setSignUpOpen(false)} />}
