@@ -1198,7 +1198,7 @@ function ChristmasGreeting() {
       <div>
         <div className="eyebrow">Until 2 January</div>
         <strong>Season&apos;s greetings</strong>
-        <p>Pensions in reach. Keep the pension records you already know close this season. PENNBRIDGE does not hold or send money.</p>
+        <p>Pensions in reach. PENNBRIDGE keeps your pension records close, shows the next expected payment, and compares that amount in the currency where you live. It does not hold or send money.</p>
       </div>
     </section>
   );
