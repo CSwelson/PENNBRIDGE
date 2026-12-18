@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" fill="none">
+  <defs>
+    <linearGradient id="pennbridge-p" x1="10" y1="6" x2="64" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#071833"/>
+      <stop offset="0.4" stop-color="#0C2D6B"/>
+      <stop offset="1" stop-color="#2F6BFF"/>
+    </linearGradient>
+    <linearGradient id="pennbridge-swoosh" x1="4" y1="64" x2="68" y2="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#E0F2FE"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#pennbridge-p)" fill-rule="evenodd" d="M22 8h16c14.4 0 26 10.2 26 24S52.4 56 38 56H28v8c0 2.2-1.8 4-4 4h-6c-2.2 0-4-1.8-4-4V12c0-2.2 1.8-4 4-4h4zm6 12v24h10c7.2 0 12-4.6 12-12s-4.8-12-12-12H28z"/>
+  <path d="M8 58c14 3 22-12 32-22 7.2-7.2 16-12 26-15" stroke="url(#pennbridge-swoosh)" stroke-width="4.5" stroke-linecap="round"/>
+  <rect x="34" y="32" width="3.2" height="8" rx="1.6" fill="#BFDBFE"/>
+  <rect x="39.2" y="27" width="3.2" height="13" rx="1.6" fill="#DBEAFE"/>
+  <rect x="44.4" y="22" width="3.2" height="18" rx="1.6" fill="#F8FAFC"/>
+</svg>

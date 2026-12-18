@@ -1,0 +1,14 @@
+{
+  "title": "PENNBRIDGE",
+  "icons": {
+    "icon": "/logo.svg"
+  },
+  "description": "PEN, a bridge, then BRIDGE. Carry your pension home. Track an overseas pension and compare the amount in the currency where you live.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
