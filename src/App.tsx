@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import { createPortal } from "react-dom";
 import type { Session } from "@supabase/supabase-js";
 import { clearPasswordRecovery, onPasswordRecovery, supabase } from "./supabase";
+import { AdminDesk } from "./AdminDesk";
+import { DirectoryPage, MemberSupportPage, RequestsPage } from "./MemberPages";
+import { CompanyPage, ContactPage, CountriesPage, InstallPage, PartnerPage, PublicLegal } from "./PublicPages";
+import { listenForInstall, type InstallPrompt } from "./pwa";
+import { currentPath, go } from "./site";
 
 const looks = ["light", "dark", "black", "purple", "blue", "green", "gold"] as const;
 type Look = (typeof looks)[number];
@@ -123,6 +128,8 @@ const navItems: { id: string; label: string; icon: IconName }[] = [
   { id: "bills", label: "Bills & subscriptions", icon: "bill" },
   { id: "family", label: "FamilyBridge", icon: "family" },
   { id: "docs", label: "Guide", icon: "doc" },
+  { id: "requests", label: "Requests", icon: "doc" },
+  { id: "directory", label: "Partners", icon: "family" },
   { id: "support", label: "Support", icon: "headset" },
   { id: "plans", label: "Plans", icon: "card" },
   { id: "settings", label: "Settings", icon: "gear" },
@@ -132,8 +139,8 @@ const mobileNavIds = ["overview", "pension", "rates", "transfers", "family"];
 
 const quickActions: { label: string; icon: IconName; page: string; tone: string }[] = [
   { label: "Add a pension", icon: "pension", page: "pension", tone: "mint" },
-  { label: "Track a request", icon: "calendar", page: "pension", tone: "blue" },
-  { label: "Manage documents", icon: "card", page: "pension", tone: "gold" },
+  { label: "Track a request", icon: "calendar", page: "requests", tone: "blue" },
+  { label: "Ask for document help", icon: "card", page: "requests", tone: "gold" },
   { label: "Send family support", icon: "send", page: "transfers", tone: "lavender" },
   { label: "Plan pension shares", icon: "family", page: "shares", tone: "mint" },
   { label: "Check rates", icon: "chart", page: "rates", tone: "blue" },
@@ -632,7 +639,7 @@ function Sidebar({ page, setPage, accountName, onAccount, onSupport }: { page: s
         <div className="support-card">
           <div className="support-icon"><Icon name="headset" size={19} /></div>
           <div className="support-title">Need a hand?</div>
-          <div className="support-copy">Our support team is here to help.</div>
+          <div className="support-copy">Send a note to the administrator. There is no live support desk.</div>
           <button onClick={onSupport}>Get support <Icon name="arrow" size={14} /></button>
         </div>
         <button className="user-card" onClick={onAccount}>
@@ -713,10 +720,12 @@ const finder = [
   { title: "Bills and subscriptions", detail: "Renewals", page: "bills" },
   { title: "FamilyBridge", detail: "Family plans", page: "family" },
   { title: "Guide", detail: "How a page works", page: "docs" },
-  { title: "Plans", detail: "Free help, and paid AI later", page: "plans" },
+  { title: "Plans", detail: "Free to use. Paid plans are not open.", page: "plans" },
   { title: "Settings", detail: "Appearance, country, and password", page: "settings" },
   { title: "Appearance", detail: "Light, dark, black, purple, blue, green, or gold", page: "settings" },
-  { title: "Support", detail: "Questions, and a note saved on this device", page: "support" },
+  { title: "Support", detail: "Send a note to the administrator", page: "support" },
+  { title: "Requests", detail: "Ask for help and track the request", page: "requests" },
+  { title: "Partners", detail: "Verified organisations, when any are listed", page: "directory" },
   { title: "Dark theme", detail: "Open Settings and choose Dark", page: "settings" },
   { title: "Light theme", detail: "Open Settings and choose Light", page: "settings" },
   { title: "Password", detail: "Choose a new password", page: "settings" },
@@ -873,7 +882,11 @@ function AccountPage({ session, onSignUp }: { session: Session | null; onSignUp:
           <div className="eyebrow">Your profile</div>
           <div className="display-title">{name}</div>
           <p>{session.user.email}</p>
-          <p>This is the account signed in on this device. Pension figures elsewhere on PenniBridge stay a demo, and no money moves.</p>
+          <p>This is the account signed in on this device. Pension figures are the records you enter. No money moves.</p>
+          <form className="share-form" onSubmit={async (event) => { event.preventDefault(); const next = new FormData(event.currentTarget).get("display_name"); if (typeof next !== "string" || !next.trim()) return; const saved = await supabase.from("profiles").update({ display_name: next.trim() }).eq("id", session.user.id); if (saved.error) setError(saved.error.message); else setProfileName(next.trim()); }}>
+            <label>Name<input name="display_name" defaultValue={name} required maxLength={80} /></label>
+            <Button type="submit">Save name</Button>
+          </form>
           {error && <p className="auth-error">{error}</p>}
           <div className="account-actions"><Button onClick={logOut} disabled={busy}>{busy ? "Signing out" : "Log out"}</Button></div>
         </section>
@@ -935,7 +948,7 @@ function DocsPage({ onBack }: { onBack?: () => void }) {
           <li><strong>Transfers.</strong> A Nigerian account number shows the real banks whose code fits it. The account holder’s name is not shown, because banks get that from a licensed name enquiry, and this app is not connected to one. The fee and the received amount are a preview. PENNBRIDGE does not send the money.</li>
           <li><strong>Pension shares.</strong> Name a family member or another account, and the pounds that should be set aside when the pension arrives. What is left stays with you. The list is saved to your account. PENNBRIDGE does not send the money.</li>
           <li><strong>Profile.</strong> The initials button opens your name and email, and that is where you log out.</li>
-          <li><strong>Local time.</strong> The clock follows the device time zone and shows the hour and minute. When the device moves to another country and updates its time zone, the clock changes with it.</li>
+          <li><strong>Local time.</strong> The clock shows Eastern Time, hour and minute, and says EST or EDT.</li>
           <li><strong>My pensions.</strong> Add a provider, balance, and monthly contribution. That list is what you typed in. It is not a connection to the provider. The sample payment dates stay marked as illustrative.</li>
           <li><strong>Retirement planner.</strong> An estimate from your balance, contribution, and a growth assumption. It is not a guaranteed return.</li>
           <li><strong>Settings.</strong> Switch between light and dark. Dark keeps the layout and shifts the blues toward green. You can also set the country you live in and change your password.</li>
@@ -1137,6 +1150,10 @@ function Lobby({ onSignUp, onDocs, onPlans }: { onSignUp: () => void; onDocs: ()
           <Button variant="secondary" onClick={onSignUp}>Sign up</Button>
           <button className="lobby-doc" onClick={onDocs}>Check out documentation</button>
           <button className="lobby-doc" onClick={onPlans}>See plans</button>
+          <button className="lobby-doc" onClick={() => go("/partner")}>Partner With PENNBRIDGE</button>
+          <button className="lobby-doc" onClick={() => go("/company")}>Company</button>
+          <button className="lobby-doc" onClick={() => go("/contact")}>Contact</button>
+          <button className="lobby-doc" onClick={() => go("/install")}>Install the app</button>
         </div>
         <div className="about-hover">
           <button type="button" className="about-trigger">What&apos;s PENNBRIDGE about</button>
@@ -1374,15 +1391,8 @@ function Overview({ setPage, fx, place, setPlaceId, focus, clearFocus, homePlace
             <div><div className="field-label">Monthly amount you entered <span className="verified"><Icon name="shield" size={12} /> Your account</span></div><div className="balance-value">{hidden ? "£ •••••" : ownMonthly > 0 ? formatMoney(ownMonthly, "GBP") : "Not entered"}</div>{!hidden && ownMonthly > 0 && place.currency !== "GBP" && <div className="local-value">{local(ownMonthly)} <span>in {place.country}</span></div>}<div className="rate-note">1 GBP = {formatMoney(rate, place.currency, 2)} · {rateStatus(fx.live, fx.updated, fx.checkedAt, place.id, place.country)}</div><div className="balance-links"><button className="hide-balance" onClick={() => setHidden(!hidden)}>{hidden ? "Show amount" : "Hide amount"}</button><button className="hide-balance" onClick={() => setPage("rates")}>Compare currencies</button></div></div>
             <div className="currency-pill">Where you live <PlaceSelect value={place.id} onChange={setPlaceId} label="Country you live in" options={homePlaces} /></div>
           </div>
-          <div className="balance-chart" aria-label="Illustrative six month balance chart">
-            <div className="chart-labels"><span>£1.6k</span><span>£1.2k</span><span>£800</span></div>
-            <svg viewBox="0 0 620 130" preserveAspectRatio="none" role="img">
-              <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".2" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
-              <path className="area" d="M0 104 C45 98 54 78 98 85 S150 42 195 62 S260 98 305 73 S360 22 408 38 S470 79 515 50 S570 19 620 24 V130 H0Z" />
-              <path className="line" d="M0 104 C45 98 54 78 98 85 S150 42 195 62 S260 98 305 73 S360 22 408 38 S470 79 515 50 S570 19 620 24" />
-              <circle cx="620" cy="24" r="5" />
-            </svg>
-            <div className="chart-months"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span></div>
+            <div className="balance-chart recorded-chart" aria-label="Amounts you entered">
+            <p>{accounts.length ? "These figures are the balances and monthly amounts you typed in. They are not a payment history from a provider." : "Save a pension to replace the sample dates with the amounts you enter."}</p>
           </div>
           <div className="balance-stats">
             <div><span className="stat-icon income"><Icon name="pension" size={16} /></span><span><small>Pensions you added</small><strong>{accounts.length ? String(accounts.length) : "None yet"}</strong></span></div>
@@ -1423,7 +1433,7 @@ function Overview({ setPage, fx, place, setPlaceId, focus, clearFocus, homePlace
               {ready && <div className="activity-list">{activityRows.map((item) => <button className="activity-row" key={item.name} disabled={!item.eventId} onClick={() => item.eventId && setOpenId(item.eventId)}><span className={`activity-icon ${item.tone}`}><Icon name={item.icon} size={19} /></span><span className="activity-name"><strong>{item.name}</strong><small>{item.note}</small></span><span className="activity-status">{item.status}</span><strong className={item.amount.startsWith("+") ? "positive" : ""}>{item.amount}</strong></button>)}</div>}
             </div>
             <div className="upcoming-panel">
-              <div className="section-header"><div><div className="section-title">Sample calendar</div><div className="section-subtitle">{ready ? "Example dates, not your deadlines" : "Checking your records."}</div></div><button aria-label="More"><Icon name="more" /></button></div>
+              <div className="section-header"><div><div className="section-title">Sample calendar</div><div className="section-subtitle">{ready ? "Example dates, not your deadlines" : "Checking your records."}</div></div></div>
               {ready && events.map((event) => <button className={`upcoming-date ${event.kind}`} key={event.id} onClick={() => setOpenId(event.id)}><span><strong>{event.day}</strong><small>{event.month}</small></span><div><strong>{event.title}</strong><small>{event.kind === "payment" ? "Expected payment · open" : "Deadline · open"}</small></div><b>{event.gbp == null ? "Action" : hidden ? "£ •••" : formatMoney(event.gbp, "GBP")}{event.gbp != null && !hidden && place.currency !== "GBP" && <small>{local(event.gbp)}</small>}</b></button>)}
             </div>
           </>
@@ -1701,16 +1711,16 @@ function FinancePage({ type }: { type: string }) {
   return (
     <>
       <DemoNotice />
-      <div className="page-intro"><div><div className="eyebrow">{isBills ? "Stay ahead" : "Everyday finance"}</div><div className="display-title">{isBills ? "Bills, without the surprises." : "Know where your money goes."}</div><div className="subtitle">{isBills ? "Track renewals and upcoming commitments in one clear view." : "Manual records stay clearly separate from verified provider transactions."}</div></div><Button icon="plus">{isBills ? "Add subscription" : "Add transaction"}</Button></div>
+      <div className="page-intro"><div><div className="eyebrow">{isBills ? "Stay ahead" : "Everyday finance"}</div><div className="display-title">{isBills ? "Bills, without the surprises." : "Know where your money goes."}</div><div className="subtitle">These figures are sample illustrations. Adding a live bill or bank transaction is not connected.</div></div></div>
       <div className="metric-grid">
         {(metrics.length ? metrics.map((row) => [row.label, row.value, row.note ?? ""]) : (isBills ? [["Monthly subscriptions", "₦24,800", "6 active"], ["Next payment", "₦7,000", "Netflix • 23 Jun"], ["Annual estimate", "₦297,600", "Across all services"]] : [["Income this month", "₦520,000", "+8% from May"], ["Total spending", "₦241,350", "60% of budget"], ["Savings progress", "₦278,650", "56% of goal"]])).map(([label, value, note], index) => <div className="metric-card" key={label}><span className={`metric-icon m${index}`}><Icon name={index === 0 ? "chart" : index === 1 ? "calendar" : "target"} /></span><small>{label}</small><strong>{value}</strong><p>{note}</p></div>)}
       </div>
       <div className="finance-grid">
         <div className="spending-panel">
-          <div className="section-header"><div><div className="section-title">{isBills ? "Upcoming renewals" : "Spending by category"}</div><div className="section-subtitle">{isBills ? "The next 30 days" : "June 2025 • Manual and demo records"}</div></div><button>This month <Icon name="chevron" size={14} /></button></div>
-          {isBills ? (bills.length ? bills.map((row) => <div className="bill-row" key={row.id}><span className="activity-icon soft-blue"><Icon name="card" /></span><span><strong>{row.label}</strong><small>{row.note}</small></span><span>{row.due_on}</span><b>{row.value}</b><button><Icon name="more" /></button></div>) : ["Netflix|Entertainment|23 Jun|₦7,000", "Google One|Cloud storage|28 Jun|₦2,900", "Fibre internet|Utilities|02 Jul|₦18,500", "Canva|Work tools|09 Jul|₦9,800"].map((row) => { const [a,b,c,d] = row.split("|"); return <div className="bill-row" key={a}><span className="activity-icon soft-blue"><Icon name="card" /></span><span><strong>{a}</strong><small>{b}</small></span><span>{c}</span><b>{d}</b><button><Icon name="more" /></button></div>; })) : <><div className="donut-area"><div className="donut"><div><strong>₦241k</strong><small>Total spent</small></div></div><div className="legend">{(ofKind("spend").length ? ofKind("spend") : [{ id: "s1", label: "Housing", value: "₦82,000" }, { id: "s2", label: "Food", value: "₦58,350" }, { id: "s3", label: "Family support", value: "₦45,000" }, { id: "s4", label: "Other", value: "₦56,000" }]).map((row, index) => <span key={row.id}><i className={`l${index + 1}`} />{row.label} <b>{row.value}</b></span>)}</div></div><div className="budget-callout"><Icon name="spark" /><span><strong>Food spending is trending lower.</strong><small>You’re ₦12,400 below last month’s pace.</small></span></div></>}
+          <div className="section-header"><div><div className="section-title">{isBills ? "Upcoming renewals" : "Spending by category"}</div><div className="section-subtitle">{isBills ? "Sample renewals. Live bill tracking is not connected." : "Sample figures. Live bank transactions are not connected."}</div></div></div>
+          {isBills ? (bills.length ? bills.map((row) => <div className="bill-row" key={row.id}><span className="activity-icon soft-blue"><Icon name="card" /></span><span><strong>{row.label}</strong><small>{row.note}</small></span><span>{row.due_on}</span><b>{row.value}</b></div>) : ["Netflix|Entertainment|23 Jun|₦7,000", "Google One|Cloud storage|28 Jun|₦2,900", "Fibre internet|Utilities|02 Jul|₦18,500", "Canva|Work tools|09 Jul|₦9,800"].map((row) => { const [a,b,c,d] = row.split("|"); return <div className="bill-row" key={a}><span className="activity-icon soft-blue"><Icon name="card" /></span><span><strong>{a}</strong><small>{b}</small></span><span>{c}</span><b>{d}</b></div>; })) : <><div className="donut-area"><div className="donut"><div><strong>₦241k</strong><small>Total spent</small></div></div><div className="legend">{(ofKind("spend").length ? ofKind("spend") : [{ id: "s1", label: "Housing", value: "₦82,000" }, { id: "s2", label: "Food", value: "₦58,350" }, { id: "s3", label: "Family support", value: "₦45,000" }, { id: "s4", label: "Other", value: "₦56,000" }]).map((row, index) => <span key={row.id}><i className={`l${index + 1}`} />{row.label} <b>{row.value}</b></span>)}</div></div><div className="budget-callout"><Icon name="spark" /><span><strong>These spending figures are samples.</strong><small>They are not read from a bank account.</small></span></div></>}
         </div>
-        <div className="goal-panel"><div className="section-title">{isBills ? "Subscription health" : "Savings goals"}</div><div className="section-subtitle">{isBills ? "A quick monthly check-in" : "Keep making steady progress."}</div>{(goals.length ? goals.map((row) => [row.label, row.value, String(row.progress ?? 0)]) : (isBills ? [["Active services", "6", "74"], ["Used regularly", "4", "66"], ["Review suggested", "2", "34"]] : [["Emergency fund", "₦278k / ₦500k", "56"], ["December travel", "₦120k / ₦400k", "30"], ["New laptop", "₦95k / ₦350k", "27"]])).map(([label,value,width]) => <div className="goal-row" key={label}><div><span>{label}</span><strong>{value}</strong></div><div className="progress"><span style={{ width: `${width}%` }} /></div></div>)}<button className="outline-action"><Icon name="plus" size={17} />{isBills ? "Review subscriptions" : "Create a new goal"}</button></div>
+        <div className="goal-panel"><div className="section-title">{isBills ? "Subscription health" : "Savings goals"}</div><div className="section-subtitle">{isBills ? "A quick monthly check-in" : "Keep making steady progress."}</div>{(goals.length ? goals.map((row) => [row.label, row.value, String(row.progress ?? 0)]) : (isBills ? [["Active services", "6", "74"], ["Used regularly", "4", "66"], ["Review suggested", "2", "34"]] : [["Emergency fund", "₦278k / ₦500k", "56"], ["December travel", "₦120k / ₦400k", "30"], ["New laptop", "₦95k / ₦350k", "27"]])).map(([label,value,width]) => <div className="goal-row" key={label}><div><span>{label}</span><strong>{value}</strong></div><div className="progress"><span style={{ width: `${width}%` }} /></div></div>)}<p className="share-empty">{isBills ? "Subscription tracking is not connected." : "Savings goals are not connected."}</p></div>
       </div>
     </>
   );
@@ -2188,7 +2198,7 @@ function FeaturePage({ page, onLearn, library = guides, onPlan }: { page: "pensi
     <>
       <DemoNotice />
       <div className={`feature-hero ${pension ? "pension-hero" : "family-hero"}`}>
-        <div className="feature-icon"><Icon name={pension ? "pension" : "family"} size={27} /></div><div className="eyebrow">{pension ? "PensionBridge · Overseas pension centre" : "FamilyBridge"}</div><div className="display-title">{pension ? "Your pension life, across borders." : "Support the people who matter."}</div><p>{pension ? "For people living outside the country where they earned their pension. Organize providers, expected payments, documents and assistance requests in one calm workspace." : "Coordinate household finances and help trusted family members, without giving away control of your money."}</p><Button icon="arrow" onClick={() => onLearn(cards[0].id)}>{pension ? "Add an overseas pension" : "Invite family member"}</Button>{onPlan && <button type="button" className="hero-plan" onClick={onPlan}>Plan who receives part of it when it arrives <Icon name="arrow" size={14} /></button>}
+        <div className="feature-icon"><Icon name={pension ? "pension" : "family"} size={27} /></div><div className="eyebrow">{pension ? "PensionBridge · Overseas pension centre" : "FamilyBridge"}</div><div className="display-title">{pension ? "Your pension life, across borders." : "Support the people who matter."}</div><p>{pension ? "For people living outside the country where they earned their pension. Organize providers, expected payments, documents and assistance requests in one calm workspace." : "Family invitations are not connected. You can still plan who a pension share is for, and no money moves from this page."}</p><Button icon="arrow" onClick={() => pension ? onLearn(cards[0].id) : onPlan?.()}>{pension ? "Read the overseas pension guide" : "Plan pension shares"}</Button>{pension && onPlan && <button type="button" className="hero-plan" onClick={onPlan}>Plan who receives part of it when it arrives <Icon name="arrow" size={14} /></button>}
       </div>
       <div className="feature-cards">
         {cards.map((guide) => (
@@ -2200,7 +2210,7 @@ function FeaturePage({ page, onLearn, library = guides, onPlan }: { page: "pensi
           </div>
         ))}
       </div>
-      <div className="workflow-panel"><div><div className="eyebrow">HOW IT WORKS</div><div className="section-title">{pension ? "A clear path from question to assistance" : "Designed for help, not hidden access"}</div></div><div className="workflow-steps">{(pension ? ["Select your pension","Tell us what you need","Review required information","Track your assistance request"] : ["Send a secure invitation","Choose limited permissions","Review shared information","Change access at any time"]).map((step,index) => <div key={step}><span>{index + 1}</span><p>{step}</p>{index < 3 && <i />}</div>)}</div><p className="disclosure"><Icon name="shield" size={16} />{pension ? "PenniBridge assistance requests are not official provider submissions. We do not control or approve pension payments." : "Family members never receive automatic access to money or transfer permissions."}</p></div>
+      <div className="workflow-panel"><div><div className="eyebrow">HOW IT WORKS</div><div className="section-title">{pension ? "A clear path from question to assistance" : "Designed for help, not hidden access"}</div></div><div className="workflow-steps">{(pension ? ["Select your pension","Tell us what you need","Review required information","Track your assistance request"] : ["Open pension shares","Name who a share is for","Save the plan on your account","Change the plan later"]).map((step,index) => <div key={step}><span>{index + 1}</span><p>{step}</p>{index < 3 && <i />}</div>)}</div><p className="disclosure"><Icon name="shield" size={16} />{pension ? "PenniBridge assistance requests are not official provider submissions. We do not control or approve pension payments." : "A family invitation is not connected. Planning a share does not give anyone access to money."}</p></div>
     </>
   );
 }
@@ -2250,6 +2260,10 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [signUpOpen, setSignUpOpen] = useState(false);
   const [lobbyView, setLobbyView] = useState<"home" | "docs" | "plans" | "terms" | "privacy">("home");
+  const [path, setPath] = useState(currentPath);
+  const [staff, setStaff] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
+  const [consent, setConsent] = useState(() => window.localStorage.getItem("pennbridge-consent") === "saved");
   const [profileName, setProfileName] = useState<string | null>(null);
   const [choosingPassword, setChoosingPassword] = useState(false);
   const clearFocus = useCallback(() => setFocus(null), []);
@@ -2265,6 +2279,16 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => onPasswordRecovery(() => setChoosingPassword(true)), []);
+  useEffect(() => {
+    const sync = () => setPath(currentPath());
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  useEffect(() => listenForInstall(setInstallPrompt), []);
+  useEffect(() => {
+    if (!session) { setStaff(false); return; }
+    supabase.from("staff_members").select("user_id").eq("user_id", session.user.id).maybeSingle().then(({ data }) => setStaff(Boolean(data)));
+  }, [session]);
   useEffect(() => {
     document.documentElement.dataset.look = look;
     document.documentElement.dataset.theme = theme;
@@ -2311,6 +2335,9 @@ export default function App() {
   if (!authReady) {
     return <div className="lobby lobby-wait"><Logo /></div>;
   }
+  const publicPage = path === "/partner" ? <PartnerPage /> : path === "/company" ? <CompanyPage /> : path === "/contact" ? <ContactPage /> : path === "/countries" ? <CountriesPage /> : path === "/install" ? <InstallPage canInstall={Boolean(installPrompt)} onInstall={() => installPrompt?.prompt()} /> : path === "/terms" ? <PublicLegal kind="terms" /> : path === "/privacy" ? <PublicLegal kind="privacy" /> : null;
+  const consentBar = consent ? null : <div className="consent-bar"><p>Necessary storage keeps you signed in and remembers the look you chose. Optional analytics stay off. No analytics service is connected.</p><button type="button" className="btn btn-primary" onClick={() => { window.localStorage.setItem("pennbridge-consent", "saved"); setConsent(true); if (session) supabase.from("consent_records").upsert({ user_id: session.user.id, necessary: true, analytics: false, updated_at: new Date().toISOString() }); }}>Save choice</button></div>;
+  if (publicPage) return <>{publicPage}{consentBar}</>;
   if (!session) {
     return (
       <>
@@ -2320,12 +2347,13 @@ export default function App() {
         {lobbyView === "privacy" && <LegalPage kind="privacy" onBack={() => setLobbyView("home")} />}
         {lobbyView === "home" && <Lobby onSignUp={() => setSignUpOpen(true)} onDocs={() => setLobbyView("docs")} onPlans={() => setLobbyView("plans")} />}
         {signUpOpen && <SignUpModal onClose={() => setSignUpOpen(false)} />}
+        {consentBar}
       </>
     );
   }
   return (
     <div className="app-shell">
-      <Sidebar page={page} setPage={navigate} accountName={signedInName} onAccount={() => navigate("account")} onSupport={() => setPennyOpen(true)} />
+      <Sidebar page={page} setPage={navigate} accountName={signedInName} onAccount={() => navigate("account")} onSupport={() => navigate("support")} />
       {mobileOpen && <div className="mobile-drawer"><button className="drawer-scrim" onClick={() => setMobileOpen(false)} aria-label="Close menu" /><div className="drawer-panel"><div className="drawer-head"><Logo /><button onClick={() => setMobileOpen(false)}><Icon name="close" /></button></div>{navItems.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.label}</span></button>)}</div></div>}
       <main className="main-area">
         <Header page={page} title={guide?.title || (page === "account" ? "Profile" : page === "docs" ? "Guide" : page === "support" ? "Support" : undefined)} setMobileOpen={setMobileOpen} onNotice={openNotice} signedInName={signedInName} onSignUp={() => setSignUpOpen(true)} onAccount={() => navigate("account")} onSettings={() => navigate("settings")} onOpenPage={navigate} />
@@ -2339,8 +2367,11 @@ export default function App() {
             {page === "pension" && <PensionAccounts fx={fx} />}
             {page === "planner" && <PlannerPage fx={fx} />}
             {page === "settings" && <SettingsPage look={look} setLook={setLook} placeId={placeId} setPlaceId={setPlaceId} places={placeRows} />}
-            {page === "support" && <SupportPage />}
-            {(page === "pension" || page === "family") && <FeaturePage page={page} onLearn={openGuide} library={guideRows} onPlan={page === "pension" ? () => navigate("shares") : undefined} />}
+            {page === "support" && <MemberSupportPage />}
+            {page === "requests" && <RequestsPage />}
+            {page === "directory" && <DirectoryPage onRequest={() => navigate("requests")} />}
+            {page === "admin" && <AdminDesk />}
+            {page === "family" && <FeaturePage page="family" onLearn={openGuide} library={guideRows} onPlan={() => navigate("shares")} />}
             {page === "account" && <AccountPage session={session} onSignUp={() => setSignUpOpen(true)} />}
             {page === "docs" && <DocsPage />}
             {page === "plans" && <PlansPage />}
@@ -2350,6 +2381,8 @@ export default function App() {
         </div>
       </main>
       <nav className="mobile-nav" aria-label="Mobile navigation">{mobileNavIds.map((id) => navItems.find((item) => item.id === id)).filter((item) => item != null).map((item) => <button key={item.id} className={page === item.id ? "active" : ""} onClick={() => navigate(item.id)}><Icon name={item.icon} size={20} /><span>{item.label.replace("Everyday ", "").replace("My ", "")}</span></button>)}</nav>
+      {staff && page !== "admin" && <button type="button" className="admin-launch" onClick={() => navigate("admin")}>Admin</button>}
+      {consentBar}
       <PennyAssistant open={pennyOpen} setOpen={setPennyOpen} />
       {choosingPassword && <NewPasswordForm onDone={() => setChoosingPassword(false)} />}
       {signUpOpen && <SignUpModal onClose={() => setSignUpOpen(false)} />}

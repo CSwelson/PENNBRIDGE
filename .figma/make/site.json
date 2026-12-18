@@ -3,9 +3,12 @@
   "icons": {
     "icon": "/logo.svg"
   },
-  "description": "PEN, a bridge, then BRIDGE. Carry your pension home. Track an overseas pension and compare the amount in the currency where you live.",
+  "description": "PENNBRIDGE keeps overseas pension records close, compares the amount where you live, and lets companies propose a partnership. It does not hold or send money.",
   "robots": {
-    "index": false
+    "index": true
+  },
+  "openGraph": {
+    "image": "https://pennbridge-qssz.netlify.app/icon-512.png"
   },
   "accessibility": {
     "addBypassLinks": false,

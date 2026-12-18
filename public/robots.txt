@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pennbridge-qssz.netlify.app/sitemap.xml

@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "PENNBRIDGE",
+  "short_name": "PENNBRIDGE",
+  "description": "Keep overseas pension records close and compare the amount where you live. PENNBRIDGE does not hold or send money.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071833",
+  "theme_color": "#0C2D6B",
+  "lang": "en",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
