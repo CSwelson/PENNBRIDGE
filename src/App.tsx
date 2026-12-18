@@ -1131,7 +1131,7 @@ function Lobby({ onSignUp, onDocs, onPlans }: { onSignUp: () => void; onDocs: ()
         <Logo />
         <p className="lobby-lead">Connecting pensions. Empowering futures.</p>
         <div className="lobby-clock"><LocalClock /></div>
-        <ChristmasGreeting />
+        <SeasonGreeting />
         <div className="lobby-actions">
           <Button onClick={() => document.getElementById("lobby-email")?.focus()}>Log in</Button>
           <Button variant="secondary" onClick={onSignUp}>Sign up</Button>
@@ -1171,20 +1171,60 @@ function DemoNotice() {
   return <div className="demo-notice"><Icon name="shield" size={16} /><span><strong>Demo workspace.</strong> Figures and transactions shown are illustrative—no real money can be moved.</span></div>;
 }
 
-function christmasOpen(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
-  const year = Number(parts.find((part) => part.type === "year")?.value);
+function easternMonthDay(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", month: "2-digit", day: "2-digit" }).formatToParts(now);
   const month = Number(parts.find((part) => part.type === "month")?.value);
   const day = Number(parts.find((part) => part.type === "day")?.value);
-  const stamp = year * 10000 + month * 100 + day;
-  return stamp >= 20261218 && stamp <= 20270102;
+  return month * 100 + day;
 }
 
-function ChristmasGreeting() {
-  if (!christmasOpen()) return null;
-  return (
-    <section className="christmas-card" aria-label="Season's greetings">
-      <svg className="christmas-tree" viewBox="0 0 88 108" aria-hidden="true">
+function currentSeason(now = new Date()) {
+  const stamp = easternMonthDay(now);
+  if (stamp >= 1201 || stamp <= 102) return "festive";
+  if (stamp <= 114) return "newyear";
+  if (stamp <= 229) return "winter";
+  if (stamp <= 531) return "spring";
+  if (stamp <= 831) return "summer";
+  return "autumn";
+}
+
+const seasonCopy = {
+  festive: {
+    until: "Until 2 January",
+    title: "Season's greetings",
+    text: "Pensions in reach. PENNBRIDGE keeps your pension records close, shows the next expected payment, and compares that amount in the currency where you live. It does not hold or send money.",
+  },
+  newyear: {
+    until: "Until 14 January",
+    title: "A clear start to the year",
+    text: "PENNBRIDGE keeps your pension records in one place, shows the next expected payment, and compares that amount in the currency where you live. It does not hold or send money.",
+  },
+  winter: {
+    until: "Through February",
+    title: "A steady winter check",
+    text: "PENNBRIDGE keeps the pension records you already know close, with the next expected payment and its value where you live. It does not hold or send money.",
+  },
+  spring: {
+    until: "Through May",
+    title: "A fresh look at your records",
+    text: "PENNBRIDGE keeps each pension you add in one place, shows the next expected payment, and compares that amount in the currency where you live. It does not hold or send money.",
+  },
+  summer: {
+    until: "Through August",
+    title: "Pensions in reach this summer",
+    text: "PENNBRIDGE keeps your pension records close while you are at home or away, and compares the amount in the currency where you live. It does not hold or send money.",
+  },
+  autumn: {
+    until: "Through November",
+    title: "Ready for the next payment",
+    text: "PENNBRIDGE keeps the next expected payment, the amount in pounds, and what that amount is worth where you live. It does not hold or send money.",
+  },
+} as const;
+
+function SeasonMark({ season }: { season: keyof typeof seasonCopy }) {
+  if (season === "festive") {
+    return (
+      <svg className="season-mark" viewBox="0 0 88 108" aria-hidden="true">
         <polygon points="44,6 68,40 20,40" fill="#1f7a45" />
         <polygon points="44,24 76,64 12,64" fill="#176b3a" />
         <polygon points="44,46 82,92 6,92" fill="#0f5a30" />
@@ -1195,10 +1235,62 @@ function ChristmasGreeting() {
         <circle cx="40" cy="74" r="3" fill="#f4f7fb" />
         <circle cx="58" cy="78" r="3" fill="#e35d6a" />
       </svg>
+    );
+  }
+  if (season === "newyear") {
+    return (
+      <svg className="season-mark" viewBox="0 0 88 108" aria-hidden="true">
+        <circle cx="44" cy="58" r="22" fill="#f6d36b" />
+        <path className="season-line" d="M18 78h52" stroke="#0f3d2e" strokeWidth="4" strokeLinecap="round" />
+        <path d="M44 22v12M28 30l6 8M60 30l-6 8" stroke="#b45309" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (season === "winter") {
+    return (
+      <svg className="season-mark" viewBox="0 0 88 108" aria-hidden="true">
+        <path className="season-flake" d="M44 18v72M20 36l48 36M68 36L20 72" stroke="#3d6f99" strokeWidth="5" strokeLinecap="round" />
+        <circle className="season-flake-core" cx="44" cy="54" r="6" fill="#1d4e78" />
+      </svg>
+    );
+  }
+  if (season === "spring") {
+    return (
+      <svg className="season-mark" viewBox="0 0 88 108" aria-hidden="true">
+        <path d="M44 86c0-22 2-34 2-48" stroke="#1f7a45" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="44" cy="34" r="10" fill="#f4b4c4" />
+        <circle cx="32" cy="42" r="9" fill="#f7c6d2" />
+        <circle cx="56" cy="42" r="9" fill="#f7c6d2" />
+        <circle cx="44" cy="46" r="5" fill="#f6d36b" />
+      </svg>
+    );
+  }
+  if (season === "summer") {
+    return (
+      <svg className="season-mark" viewBox="0 0 88 108" aria-hidden="true">
+        <circle cx="44" cy="54" r="18" fill="#f6d36b" />
+        <path d="M44 22v10M44 76v10M12 54h10M66 54h10M22 32l7 7M59 69l7 7M66 32l-7 7M29 69l-7 7" stroke="#b45309" strokeWidth="4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="season-mark" viewBox="0 0 88 108" aria-hidden="true">
+      <path d="M44 88C26 72 24 46 44 20c20 26 18 52 0 68z" fill="#c2410c" />
+      <path d="M44 28v52M44 46L32 58M44 58l12 12" stroke="#7c2d12" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SeasonGreeting() {
+  const season = currentSeason();
+  const copy = seasonCopy[season];
+  return (
+    <section className={`season-card season-${season}`} aria-label={copy.title}>
+      <SeasonMark season={season} />
       <div>
-        <div className="eyebrow">Until 2 January</div>
-        <strong>Season&apos;s greetings</strong>
-        <p>Pensions in reach. PENNBRIDGE keeps your pension records close, shows the next expected payment, and compares that amount in the currency where you live. It does not hold or send money.</p>
+        <div className="eyebrow">{copy.until}</div>
+        <strong>{copy.title}</strong>
+        <p>{copy.text}</p>
       </div>
     </section>
   );
@@ -1264,7 +1356,7 @@ function Overview({ setPage, fx, place, setPlaceId, focus, clearFocus, homePlace
   return (
     <>
       <DemoNotice />
-      <ChristmasGreeting />
+      <SeasonGreeting />
       <section className="welcome-row">
         <div><div className="eyebrow">{clock.date} · {clock.city}</div><div className="display-title">Your overseas pensions, in one place.</div><div className="subtitle">{clock.hello}, {firstName}. {accounts.length ? `You added ${accounts.length} pension${accounts.length === 1 ? "" : "s"} on this account.` : "This account is new. The dates further down are samples, not your pensions."}</div></div>
         <Button onClick={() => setPage("pension")} icon="arrow">Manage my pensions</Button>
